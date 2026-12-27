@@ -58,4 +58,9 @@ jobs:
           python -m pip install pip-audit
 
       - name: Audit requirements against PyPA/OSV advisories
-        run: pip-audit -r requirements.txt --strict --progress-spinner off
+        # Temporary exception: CVE-2026-137940 (medium, Pillow ImageMath DIV_I/MOD_I
+        # overflow) has no published fix on PyPI yet (latest is pillow 13.0.0;
+        # fix targeted in 13.1.0). Remove this flag once pillow>=13.1.0 ships.
+        run: >-
+          pip-audit -r requirements.txt --strict --progress-spinner off
+          --ignore-vuln CVE-2026-137940

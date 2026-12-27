@@ -39,3 +39,14 @@ Please include:
   security updates, and weekly version updates), Dependency Review, `pip-audit`,
   CodeQL (`python` and `actions`), Bandit, Ruff security rules (`S`), Trivy
   filesystem/misconfiguration scanning, and Gitleaks secret scanning.
+
+## Temporary Advisory Exceptions
+
+- **`CVE-2026-137940` (`pillow==13.0.0`, Medium):** Integer overflow in
+  `PIL.ImageMath` (`DIV_I`/`MOD_I`) on crafted 32-bit signed TIFF images. As of
+  `2026-12-27`, `13.0.0` is the latest release on PyPI (fix targeted in
+  `13.1.0`). This project only uses Pillow transitively via `matplotlib` to
+  export charts and does not invoke `ImageMath` or parse untrusted images.
+  Remove `--ignore-vuln CVE-2026-137940` from
+  `.github/workflows/dependency-security.yml` once `pillow>=13.1.0` is
+  published.
