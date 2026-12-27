@@ -14,7 +14,11 @@
 *.html text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
+.editorconfig text eol=lf
 .python-version text eol=lf
+
+# Exclude generated Folium HTML map from GitHub Linguist language statistics
+visualizations/*.html linguist-generated=true
 
 # Binary assets
 *.png binary

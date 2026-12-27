@@ -1,9 +1,89 @@
-# Food Safety Analysis - San Francisco Restaurants
+# Food Safety Analytics — San Francisco Restaurants
+
+[![CI](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/codeql.yml/badge.svg)](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/codeql.yml)
+[![Security Review](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/security.yml/badge.svg)](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/security.yml)
+[![Dependency Security](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/dependency-security.yml/badge.svg)](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/dependency-security.yml)
+[![Secret Scanning](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/secret-scanning.yml/badge.svg)](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/secret-scanning.yml)
+[![Code Scanning](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/code-scanning.yml/badge.svg)](https://github.com/asteroidcrib729/food-safety-analytics/actions/workflows/code-scanning.yml)
+[![Python 3.14.7](https://img.shields.io/badge/python-3.14.7-blue.svg)](.python-version)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Exploratory data analysis, data quality auditing, predictive non-pass risk
 modeling (`RandomForestClassifier`), and interactive geospatial visualization
-of San Francisco food facility health inspections using the official DataSF
-Health Inspections (2023-Present) dataset (`tvy3-wexg`).
+of San Francisco food facility health inspections using the official
+[DataSF Health Inspections (2023–Present)](https://data.sfgov.org/d/tvy3-wexg)
+dataset (`tvy3-wexg`).
+
+## Key Insights & Verified Metrics
+
+| Metric | Value |
+| :--- | :--- |
+| **Raw Dataset (`tvy3-wexg`)** | `23,243` rows x `26` columns (`8,802` permits, `7,639` DBAs) |
+| **Cleaned Records** | `23,103` inspections (`2024-01-02` to `2026-11-20`) after removing `139` exact duplicates and `1` future-date outlier (`2031-05-16`) |
+| **Outcome Breakdown** | `20,350` Pass · `694` Conditional Pass · `476` Closure · `1,583` Unspecified |
+| **Data Anomalies Resolved** | `409` invalid `total_time` values (`<= 0` or `> 600` min), non-food permits (`H31`), and out-of-bounds SF coordinates |
+| **Top Risk Neighborhood** | Japantown (`12.40%` non-pass rate, `250` rated inspections), followed by Bernal Heights (`9.91%`) and Lakeshore (`8.73%`) |
+| **Top CalCode Citations** | `114067` (`6,613`), `114143` (`5,965`), `114259` (`5,965`), `113984` (`5,068`), `113953` (`5,035`) |
+| **Reinspection Turnaround** | `859` matched non-pass to reinspection pairs (`0–90` days): median `3` days, mean `6.80` days |
+| **Model Split (Chronological 80/20)** | Train: `17,216` (`2024-01-02` to `2025-10-02`) · Test: `4,304` (`2025-10-03` to `2026-11-20`, `160` non-pass) |
+| **Model Performance (Holdout)** | `ROC-AUC = 0.6300` · `PR-AUC = 0.0811` · `Accuracy = 0.95` · Non-Pass Precision `0.16` / Recall `0.11` / F1 `0.13` (at `0.50` threshold) |
+
+> **Interpreting Predicted Non-Pass Risk:** Because the model is leak-free
+> (excluding same-day violation counts and inspection duration) and uses
+> `class_weight='balanced'`, scores are relative inspection-priority rankings
+> rather than calibrated failure probabilities.
+
+## Visual Highlights
+
+### Neighborhood Risk & Geospatial Distribution
+
+![Neighborhood non-pass rates and San Francisco spatial outcome map](visualizations/neighborhood_risk_and_map.png)
+
+Explore the interactive facility map (`Esri.WorldTopoMap`, `557` facilities with
+predicted risk popups):
+[Open interactive `sf_food_safety_map.html`](https://htmlpreview.github.io/?https://github.com/asteroidcrib729/food-safety-analytics/blob/main/visualizations/sf_food_safety_map.html)
+(or open `visualizations/sf_food_safety_map.html` directly in any browser).
+
+### Top Cited California Retail Food Code (CalCode) Sections
+
+![Top 15 cited CalCode sections](visualizations/top_calcode_citations.png)
+
+### Predictive Non-Pass Risk Model Evaluation
+
+![ROC curve, confusion matrix, and top 12 feature importances](visualizations/model_evaluation.png)
+
+<details>
+<summary><strong>Additional Charts (Outcomes & Monthly Trends)</strong></summary>
+
+#### Overall Inspection Ratings & Violation Counts
+
+![Overall rating distribution and restaurant violation count boxplots](visualizations/outcome_and_violations.png)
+
+#### Monthly Inspection Volume vs. Non-Pass Rate
+
+![Monthly inspection volume and non-pass rate trend](visualizations/monthly_compliance_trend.png)
+
+</details>
+
+## Quick Start
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS / Linux:      source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+
+# Run automated verification checks
+ruff check .
+pyrefly check
+python -m unittest discover -s tests -v
+```
+
+Open `food-safety-analytics.ipynb` in VS Code or Jupyter (select your Python
+`3.14.7` kernel) and click **Run All** to reproduce all metrics, the serialized
+model, charts, and interactive map.
 
 ## Dataset
 
@@ -14,231 +94,125 @@ Health Inspections (2023-Present) dataset (`tvy3-wexg`).
   `2026-11-21`)
 - **Direct CSV Endpoint:**
   `https://data.sfgov.org/api/views/tvy3-wexg/rows.csv?accessType=DOWNLOAD`
-
-### Key Fields
-
-- **Facility Metadata:** `permit_number`, `dba`, `permit_type`,
+- **Key Fields:** `permit_number`, `dba`, `permit_type`,
   `street_address_clean`, `analysis_neighborhood`, `supervisor_district`,
-  `latitude`, `longitude`
-- **Inspection Details:** `inspection_date`, `inspection_type`,
-  `inspection_frequency_type`, `total_time`, `inspector`
-- **Outcomes & Violations:** `facility_rating_status` (`Pass`,
-  `Conditional Pass`, `Closure`), `violation_count`, `violation_codes`,
+  `latitude`, `longitude`, `inspection_date`, `inspection_type`,
+  `inspection_frequency_type`, `total_time`, `inspector`,
+  `facility_rating_status`, `violation_count`, `violation_codes`,
   `suspension_notes`, `inspection_notes`
 
 ## Project Structure
 
-- `food-safety-analytics.ipynb` - Unified end-to-end notebook covering:
-  1. **Data Loading & Schema Profiling** - Missingness audit and feature
-     overview
-  2. **Data Cleaning & Anomaly Resolution** - Filtering future-date outliers
-     (`2031-05-16`), nullifying negative/extreme `total_time` durations,
-     imputing missing `violation_count`, flagging restaurant permits, and
-     validating SF coordinates
-  3. **Exploratory Data Analysis** - Rating distributions across restaurant
-     size tiers (`H24`, `H25`, `H26`), violation counts by outcome/inspection
-     type, and monthly compliance trends
-  4. **Neighborhood & Geospatial Risk Analysis** - Non-pass rates
-     (`Conditional Pass` + `Closure`) by neighborhood and SF spatial
-     distribution
-  5. **Violation Code Mining & Reinspection Turnaround** - Regex extraction of
-     CalCode sections (`11xxxx`) and repeat-offender / reinspection intervals
-  6. **Predictive Non-Pass Risk Modeling (`RandomForestClassifier`)** -
-     Leak-free prior-inspection features, chronological `80/20` split,
-     ROC/confusion-matrix/feature-importance diagnostics, and model
-     serialization to `model/food_safety_random_forest_model.pkl`
-  7. **Interactive Geospatial Risk Map (`folium`)** - Maps recent SF facility
-     compliance outcomes and predicted risk probabilities to
-     `visualizations/sf_food_safety_map.html`
-  8. **Key Findings** - Summary of food safety compliance and operational
-     risk patterns
-- `dataset/`
-  - `sf_health_inspections.csv` - Unified inspection dataset
-- `model/`
-  - `food_safety_random_forest_model.pkl` - Serialized
-    `RandomForestClassifier` pipeline (`model`, `numeric_features`,
-    `categorical_features`, `threshold`)
-- `visualizations/`
-  - Exported analysis charts (`outcome_and_violations.png`,
-    `monthly_compliance_trend.png`, `neighborhood_risk_and_map.png`,
-    `top_calcode_citations.png`, `model_evaluation.png`) and interactive map
-    (`sf_food_safety_map.html`)
-- `tests/`
-  - `test_project.py` - Automated validation tests for configuration, notebook
-    compilation/outputs, dataset invariants, serialized model inference, and
-    visualization artifacts
-- `.vscode/`
-  - `settings.json` - Dedicated VS Code / Antigravity workspace configuration
-    for global Python 3.14.7, Jupyter kernel filtering, Ruff, and Pyrefly
-  - `extensions.json` - Recommended editor extensions
-- `.github/workflows/ci.yml` - GitHub Actions workflow running Pyrefly checks
-  and unit tests on Python 3.14
-- `.python-version`, `pyproject.toml`, `pyrefly.toml`, `requirements.txt` -
-  Python version pinning, project metadata, Pyrefly configuration, and frozen
-  dependencies with flexible version ranges
+- `food-safety-analytics.ipynb` — Unified end-to-end EDA, data cleaning,
+  CalCode mining, leak-free `RandomForestClassifier`, and Folium mapping
+  notebook
+- `dataset/sf_health_inspections.csv` — Unified DataSF inspection dataset
+- `model/food_safety_random_forest_model.pkl` — Serialized
+  `RandomForestClassifier` pipeline (`model`, `numeric_features`,
+  `categorical_features`, `threshold`)
+- `visualizations/` — Exported analysis PNGs and interactive
+  `sf_food_safety_map.html` (marked `linguist-generated=true` in
+  `.gitattributes`)
+- `tests/test_project.py` — Automated `unittest` suite covering config
+  validity, notebook compilation, dataset invariants, model inference, and
+  visualization outputs
+- `.github/` — Dependabot, `CODEOWNERS`, issue/PR templates, and CI/security
+  workflows (`ci.yml`, `codeql.yml`, `security.yml`, `dependency-security.yml`,
+  `secret-scanning.yml`, `code-scanning.yml`)
+- `.editorconfig`, `.gitattributes`, `.gitignore`, `.gitleaks.toml`,
+  `.python-version`, `pyproject.toml`, `pyrefly.toml`, `requirements.txt` —
+  Formatting, hygiene, Python version, tooling, and flexible dependency specs
+- `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `LICENSE` —
+  Governance and MIT licensing
 
-## Complete Setup & Configuration Guide
+<details>
+<summary><strong>Detailed Environment, IDE & Pyrefly Setup</strong></summary>
 
-### 1. Python 3.14.7 Configuration
+### Python 3.14.7 Configuration
 
-This project targets **Python 3.14.7** and is pre-configured to recognize and
-connect directly to the global Python 3.14.7 distribution:
-
-- **`.python-version`**: Pins `3.14.7` so Python environment managers and IDEs
-  automatically identify the target interpreter version.
+- **`.python-version`**: Declares `3.14.7` for environment managers and IDEs.
 - **`pyproject.toml`**: Declares `requires-python = ">=3.14.7,<3.15"`, core
   runtime dependencies, and typing stub dependencies (`pandas-stubs`,
   `types-seaborn`).
-- **`requirements.txt`**: Contains the frozen project dependency set (core
-  libraries, Jupyter execution packages, typing stubs, and transitive
-  dependencies) using flexible version bounds (e.g., `>=2.5.5,<3.0.0` for
-  SemVer packages and `>=` lower bounds for CalVer packages) rather than rigid
-  `==` pins.
+- **`requirements.txt`**: Freezes runtime, notebook execution, typing stub, and
+  transitive dependencies with flexible version bounds (`>=installed,<next_major`
+  for SemVer and `>=installed` for CalVer packages).
 
-Verify your active Python installation before installing dependencies:
+Verify your active Python version:
 
 ```bash
 python --version
 # Expected: Python 3.14.7
 ```
 
-> **Windows Note:** If multiple Python versions are installed, verify that
-> `py -0p` lists `3.14` as active or invoke `py -3.14 -m pip ...` explicitly.
+> **Windows Note:** If multiple Python versions are installed, run `py -0p` to
+> confirm `3.14` is active or invoke `py -3.14 -m pip ...` explicitly.
 
-Install all required packages into the global Python 3.14.7 environment:
+To install directly into a global Python `3.14.7` installation instead of a
+virtual environment:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-If you prefer an isolated virtual environment instead of installing globally:
+### Pyrefly Configuration (`pyrefly.toml`)
+
+Pyrefly checks syntax, types, and missing imports across both `**/*.py*` and
+`**/*.ipynb` using `fallback-python-interpreter-name = "python"` and
+`python-version = "3.14"`, with no machine-specific paths:
 
 ```bash
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS / Linux:      source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-### 2. Pyrefly Configuration (`pyrefly.toml`)
-
-Pyrefly is configured in `pyrefly.toml` to perform syntax, type, and dependency
-(`missing-import`) checks across both Python files and Jupyter notebooks:
-
-- `project-includes = ["**/*.py*", "**/*.ipynb"]`
-- `project-excludes = ["**/.venv", "**/__pycache__", "**/.ipynb_checkpoints"]`
-- `python-version = "3.14"`
-- `python-interpreter-path` & `site-package-path`: Pre-pointed to the global
-  Python 3.14.7 executable and both system and user `site-packages` directories
-  (`C:/Users/DESKTOP-Q2TMP8U/AppData/Local/Python/pythoncore-3.14-64/python.exe`).
-
-If you are running on a different machine or OS, update
-`python-interpreter-path` and `site-package-path` in `pyrefly.toml` to match
-your local Python 3.14.7 paths (or pass them via CLI flags):
-
-```bash
-# Optional: install Pyrefly CLI if running outside VS Code
+# Optional: install Pyrefly CLI outside VS Code
 python -m pip install pyrefly
 
-# Run Pyrefly syntax, dependency, and type checks
+# Run checks and inspect resolved interpreter paths
 pyrefly check
-
-# Inspect resolved interpreter and site-packages paths
 pyrefly dump-config
 ```
 
-### 3. Dedicated IDE Configuration (`.vscode/`)
+### VS Code / Antigravity Configuration (`.vscode/`)
 
-Opening this folder in **VS Code** or **Antigravity** automatically applies
-the workspace settings in `.vscode/settings.json` and prompts for the
-recommended extensions in `.vscode/extensions.json`:
+Opening the folder applies `.vscode/settings.json` and recommends extensions
+in `.vscode/extensions.json`:
 
-- **Recommended Extensions:**
-  - `ms-python.python` — Python support
-  - `ms-python.vscode-python-envs` — Python Environments manager
-  - `meta.pyrefly` — Pyrefly language server (syntax, import/dependency, and type checking)
-  - `ms-toolsai.jupyter` — Jupyter notebook runner and renderer
-  - `charliermarsh.ruff` — Ruff linting and formatting
-- **Key Workspace Settings (`.vscode/settings.json`):**
-  - `python.defaultInterpreterPath` & `ruff.interpreter`: Point to the global
-    Python 3.14.7 executable (`C:\Users\DESKTOP-Q2TMP8U\AppData\Local\Python\pythoncore-3.14-64\python.exe`).
-    Update these paths if your Python 3.14.7 installation is located elsewhere.
-  - `python-envs.defaultEnvManager`: Set to `ms-python.python:system` with
-    `ms-python.python:pip` and `python.globalModuleInstallation: true` so the
-    IDE connects directly to the global Python 3.14.7 environment instead of
-    creating or prompting for a `.venv`.
-  - `python.languageServer`: Set to `"None"` so Pylance does not duplicate or
-    conflict with Pyrefly diagnostics.
-  - `pyrefly.pyreflyExecutable`: Set to `"bundled"` (uses the extension's
-    built-in binary), with `python.pyrefly.diagnosticMode: "workspace"`,
-    `python.pyrefly.typeCheckingMode: "default"`, and
-    `python.pyrefly.syncNotebooks: true` enabled for live `.ipynb` and `.py`
-    syntax and dependency checks.
-  - `jupyter.excludeUserSitePackages: false` &
-    `jupyter.kernels.excludePythonEnvironments`: Ensures Jupyter loads user-site
-    packages and filters out unrelated local Python 3.12 / Anaconda / `.uv-cache`
-    interpreters.
+- **Recommended Extensions:** `ms-python.python`,
+  `ms-python.vscode-python-envs`, `meta.pyrefly`, `ms-toolsai.jupyter`, and
+  `charliermarsh.ruff`.
+- **Portable Workspace Settings:** Uses `"python.defaultInterpreterPath": "python"`,
+  `"ruff.interpreter": ["python"]`, `"python.languageServer": "None"` (avoiding
+  Pylance/Pyrefly conflicts), `"pyrefly.pyreflyExecutable": "bundled"`,
+  `"python.pyrefly.diagnosticMode": "workspace"`,
+  `"python.pyrefly.syncNotebooks": true`, and
+  `"jupyter.excludeUserSitePackages": false`.
 
-## First-Time Run & Verification Checklist
+### Standalone Browser Notebook & Troubleshooting
 
-1. **Confirm Python 3.14.7 & Dependencies:**
+- **Standalone Jupyter UI:** VS Code runs the notebook via `ipykernel` and
+  `ms-toolsai.jupyter`. To launch the browser UI separately:
 
-   ```bash
-   python --version
-   python -m pip install -r requirements.txt
-   ```
+  ```bash
+  python -m pip install notebook
+  python -m notebook food-safety-analytics.ipynb
+  ```
 
-2. **Verify Project Integrity & Deliverables:**
+- **Missing imports:** Ensure `pip install -r requirements.txt` ran under the
+  same Python `3.14.7` interpreter reported by `pyrefly dump-config` and
+  selected in the notebook kernel picker.
+- **Wrong kernel selected:** Open the Command Palette (`Ctrl+Shift+P`), run
+  **Notebook: Select Notebook Kernel**, and choose your Python `3.14.7`
+  interpreter.
+- **Interactive map inline rendering:** If `IFrame` is blocked in a restricted
+  viewer, open `visualizations/sf_food_safety_map.html` directly in a browser.
 
-   ```bash
-   python -m unittest discover -s tests -v
-   ```
+</details>
 
-3. **Run Pyrefly Syntax & Dependency Checks:**
+## Contributing & Security
 
-   ```bash
-   pyrefly check
-   ```
-
-4. **Open & Run the Notebook:**
-   - Open `food-safety-analytics.ipynb` in VS Code / Antigravity (select the
-     **Python 3.14.7** / `Python 3` kernel in the top-right kernel picker,
-     powered by `ipykernel` and `ms-toolsai.jupyter`) and click **Run All**.
-   - Alternatively, if you prefer launching the standalone browser UI outside
-     VS Code, install `notebook` (not bundled in `requirements.txt`) and start
-     it:
-
-     ```bash
-     python -m pip install notebook
-     python -m notebook food-safety-analytics.ipynb
-     ```
-
-   - Executing all cells regenerates `model/food_safety_random_forest_model.pkl`,
-     the 5 PNG charts in `visualizations/`, and
-     `visualizations/sf_food_safety_map.html`.
-
-### Troubleshooting First-Time Setup
-
-- **Missing imports in Pyrefly or notebook cells:** Confirm `python -m pip list`
-  shows `numpy`, `pandas`, `matplotlib`, `seaborn`, `scikit-learn`, `folium`,
-  `joblib`, `pandas-stubs`, and `types-seaborn` under the **same** Python 3.14.7
-  executable configured in `pyrefly.toml` (`pyrefly dump-config`) and VS Code.
-- **Wrong Jupyter kernel selected:** Open the VS Code Command Palette
-  (`Ctrl+Shift+P`), run **Notebook: Select Notebook Kernel**, and choose the
-  global **Python 3.14.7** interpreter (`Python 3`).
-- **Interactive map rendering:** If `IFrame` does not render inline in a
-  restricted viewer, open `visualizations/sf_food_safety_map.html` directly in
-  any web browser.
-
-### Verified Deliverable Snapshot
-
-- **Cleaned Records:** `23,103` inspections (`2024-01-02` to `2026-11-20`) after
-  removing `139` exact duplicates and `1` future-date outlier (`2031-05-16`),
-  with `20,350` `Pass`, `694` `Conditional Pass`, `476` `Closure`, and `1,583`
-  `Unspecified` outcomes.
-- **Model Evaluation (Chronological 80/20 Split — `17,216` train / `4,304` test):**
-  `ROC-AUC = 0.6300`, `PR-AUC = 0.0811`, `Accuracy = 0.95`.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for local workflow and PR checks.
+- See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community guidelines.
+- See [SECURITY.md](SECURITY.md) for private vulnerability reporting and
+  automated security controls.
 
 ## License
 
