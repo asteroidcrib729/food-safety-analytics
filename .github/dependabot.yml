@@ -1,0 +1,37 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    groups:
+      data-science:
+        patterns:
+          - folium
+          - joblib
+          - matplotlib
+          - numpy
+          - pandas
+          - scikit-learn
+          - seaborn
+      tooling:
+        patterns:
+          - ipykernel
+          - ipython
+          - pandas-stubs
+          - types-seaborn
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
